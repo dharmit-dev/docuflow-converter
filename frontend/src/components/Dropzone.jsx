@@ -100,7 +100,7 @@ export default function Dropzone({ files, setFiles, accept, multiple, enableCame
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-xl shadow-sm transition"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-xl shadow-sm active:scale-[0.98] transition-transform duration-150"
             >
               Select {multiple ? 'Files' : 'File'}
             </button>
@@ -111,7 +111,7 @@ export default function Dropzone({ files, setFiles, accept, multiple, enableCame
                   e.stopPropagation();
                   cameraInputRef.current?.click();
                 }}
-                className="inline-flex items-center gap-2 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-medium px-5 py-2.5 rounded-xl shadow-sm transition"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-medium px-5 py-2.5 rounded-xl shadow-sm active:scale-[0.98] transition-transform duration-150"
               >
                 <Camera className="w-4 h-4" />
                 Take Photo (Camera)
@@ -131,23 +131,23 @@ export default function Dropzone({ files, setFiles, accept, multiple, enableCame
               )}
             </span>
             {multiple && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {enableCamera && (
                   <button
                     type="button"
                     onClick={() => cameraInputRef.current?.click()}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-lg transition"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-sky-700 hover:text-sky-800 bg-sky-50 hover:bg-sky-100 px-3.5 py-2 rounded-lg active:scale-[0.98] transition-transform duration-150"
                   >
-                    <Camera className="w-3.5 h-3.5" />
-                    Take Photo (Camera)
+                    <Camera className="w-4 h-4" />
+                    Take Photo
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => inputRef.current?.click()}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3.5 py-2 rounded-lg active:scale-[0.98] transition-transform duration-150"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-4 h-4" />
                   Add More
                 </button>
               </div>
@@ -178,7 +178,8 @@ export default function Dropzone({ files, setFiles, accept, multiple, enableCame
                         disabled={idx === 0}
                         onClick={() => moveFile(idx, -1)}
                         title="Move Up"
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 disabled:opacity-30"
+                        aria-label="Move Up"
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 disabled:opacity-30 active:scale-[0.95] transition-transform duration-150"
                       >
                         <ArrowUp className="w-4 h-4" />
                       </button>
@@ -187,7 +188,8 @@ export default function Dropzone({ files, setFiles, accept, multiple, enableCame
                         disabled={idx === files.length - 1}
                         onClick={() => moveFile(idx, 1)}
                         title="Move Down"
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 disabled:opacity-30"
+                        aria-label="Move Down"
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 disabled:opacity-30 active:scale-[0.95] transition-transform duration-150"
                       >
                         <ArrowDown className="w-4 h-4" />
                       </button>
@@ -197,7 +199,8 @@ export default function Dropzone({ files, setFiles, accept, multiple, enableCame
                     type="button"
                     onClick={() => removeFile(idx)}
                     title="Remove file"
-                    className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition"
+                    aria-label="Remove file"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50 active:scale-[0.95] transition-transform duration-150"
                   >
                     <X className="w-4 h-4" />
                   </button>

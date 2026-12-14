@@ -35,6 +35,7 @@ export default function ToolWorkspace({ tool, onBack }) {
   const [previewText, setPreviewText] = useState('');
   const [copiedText, setCopiedText] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [isSlowRequest, setIsSlowRequest] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
@@ -49,6 +50,7 @@ export default function ToolWorkspace({ tool, onBack }) {
     setShowPreview(false);
     setPreviewText('');
     setCopiedText(false);
+    setIsSlowRequest(false);
     setError('');
     setResult(null);
     setUploadProgress(0);
@@ -104,7 +106,12 @@ export default function ToolWorkspace({ tool, onBack }) {
     }
 
     setLoading(true);
+    setIsSlowRequest(false);
     setUploadProgress(0);
+
+    const slowTimer = setTimeout(() => {
+      setIsSlowRequest(true);
+    }, 5000);
 
     try {
       const output = await processConversion({
@@ -117,6 +124,8 @@ export default function ToolWorkspace({ tool, onBack }) {
     } catch (err) {
       setError(err.message || 'Conversion failed.');
     } finally {
+      clearTimeout(slowTimer);
+      setIsSlowRequest(false);
       setLoading(false);
     }
   };
@@ -134,6 +143,7 @@ export default function ToolWorkspace({ tool, onBack }) {
     setShowPreview(false);
     setPreviewText('');
     setCopiedText(false);
+    setIsSlowRequest(false);
     setError('');
     setResult(null);
     setUploadProgress(0);
@@ -178,7 +188,7 @@ export default function ToolWorkspace({ tool, onBack }) {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
       <button
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 mb-6 transition"
+        className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-medium text-slate-600 hover:text-slate-900 mb-4 sm:mb-6 transition"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to All Tools
@@ -228,7 +238,7 @@ export default function ToolWorkspace({ tool, onBack }) {
                 value={pageRange}
                 onChange={(e) => setPageRange(e.target.value)}
                 placeholder="e.g. 1-3, 5, 8-10"
-                className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
+                className="w-full min-h-[44px] rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
               />
               <p className="text-xs text-slate-500 mt-2">
                 Specify single pages separated by commas or page ranges with a hyphen.
@@ -248,13 +258,13 @@ export default function ToolWorkspace({ tool, onBack }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password..."
-                  className="w-full rounded-xl border border-slate-300 pl-4 pr-11 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-300 pl-4 pr-12 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 transition"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -279,7 +289,7 @@ export default function ToolWorkspace({ tool, onBack }) {
                       key={option.id}
                       type="button"
                       onClick={() => setScanMode(option.id)}
-                      className={`px-4 py-2.5 rounded-xl text-sm font-medium border transition ${
+                      className={`min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium border active:scale-[0.98] transition-transform duration-150 ${
                         scanMode === option.id
                           ? 'bg-sky-50 border-sky-500 text-sky-700 shadow-sm'
                           : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -291,7 +301,7 @@ export default function ToolWorkspace({ tool, onBack }) {
                 </div>
               </div>
 
-              <label className="flex items-center gap-3 cursor-pointer pt-1">
+              <label className="flex items-center gap-3 min-h-[44px] cursor-pointer pt-1">
                 <input
                   type="checkbox"
                   checked={autoCrop}
@@ -307,19 +317,23 @@ export default function ToolWorkspace({ tool, onBack }) {
 
           {/* Action Button */}
           {files.length > 0 && (
-            <div className="flex flex-col items-center pt-2">
+            <div className="sticky bottom-0 z-20 bg-slate-50/95 border-t border-slate-200 sm:border-t-0 sm:bg-transparent -mx-4 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:mx-0 sm:px-0 sm:py-0 sm:pt-2 sm:pb-0 flex flex-col items-center">
               <button
                 type="button"
                 disabled={loading}
                 onClick={handleConvert}
-                className="w-full sm:w-auto min-w-[240px] inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-semibold px-8 py-3.5 rounded-xl shadow-md transition"
+                className="w-full sm:w-auto min-w-[240px] min-h-[48px] inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-semibold px-8 py-3.5 rounded-xl shadow-md active:scale-[0.98] transition-transform duration-150"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    {uploadProgress < 100
-                      ? `Uploading (${uploadProgress}%)...`
-                      : 'Processing Document...'}
+                    <Loader2 className="w-5 h-5 animate-spin shrink-0" />
+                    <span className="truncate">
+                      {isSlowRequest
+                        ? 'Waking up cloud processing server (~30–45s on first request)...'
+                        : uploadProgress < 100
+                        ? `Uploading (${uploadProgress}%)...`
+                        : 'Processing Document...'}
+                    </span>
                   </>
                 ) : (
                   tool.buttonText
@@ -360,7 +374,7 @@ export default function ToolWorkspace({ tool, onBack }) {
             <button
               type="button"
               onClick={() => triggerBrowserDownload(result.downloadUrl, result.filename)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-xl shadow-sm transition"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-xl shadow-sm active:scale-[0.98] transition-transform duration-150"
             >
               <Download className="w-4 h-4" />
               Download File
@@ -369,7 +383,7 @@ export default function ToolWorkspace({ tool, onBack }) {
             <button
               type="button"
               onClick={handleTogglePreview}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold px-6 py-3 rounded-xl shadow-sm transition"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold px-6 py-3 rounded-xl shadow-sm active:scale-[0.98] transition-transform duration-150"
             >
               {showPreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               {showPreview ? 'Hide Preview' : 'Preview'}
@@ -378,7 +392,7 @@ export default function ToolWorkspace({ tool, onBack }) {
             <button
               type="button"
               onClick={handleReset}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold px-6 py-3 rounded-xl transition"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold px-6 py-3 rounded-xl active:scale-[0.98] transition-transform duration-150"
             >
               <RotateCcw className="w-4 h-4" />
               Convert Another

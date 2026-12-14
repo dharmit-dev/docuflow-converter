@@ -20,7 +20,7 @@ export default function Navbar({ onGoHome, showHomeButton }) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <header className="sticky top-0 z-30 bg-white/95 border-b border-slate-200 pt-[env(safe-area-inset-top)]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <button
           onClick={onGoHome}
@@ -66,7 +66,7 @@ export default function Navbar({ onGoHome, showHomeButton }) {
           {showHomeButton && (
             <button
               onClick={onGoHome}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3.5 py-2 rounded-lg transition"
+              className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-medium text-slate-700 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3.5 py-2 rounded-lg transition active:scale-[0.98]"
             >
               <Home className="w-4 h-4" />
               All Tools

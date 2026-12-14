@@ -3,7 +3,7 @@
   "appName": "DocuFlow",
   "webDir": "dist",
   "server": {
-    "androidScheme": "https",
-    "cleartext": true
+    "url": "https://docuflow-converter.vercel.app",
+    "cleartext": false
   }
 }

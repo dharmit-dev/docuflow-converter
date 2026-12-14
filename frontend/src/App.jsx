@@ -24,7 +24,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
+      <footer className="border-t border-slate-200 bg-white py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-center text-xs text-slate-500 px-4">
         DocuFlow Converter — Files are processed temporarily and deleted automatically.
       </footer>
     </div>
