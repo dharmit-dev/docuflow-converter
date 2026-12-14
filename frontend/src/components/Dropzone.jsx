@@ -9,33 +9,136 @@ function formatBytes(bytes) {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 
-export default function Dropzone({ files, setFiles, accept, multiple, enableCamera = false }) {
+function loadPdfJs() {
+  if (window.pdfjsLib) {
+    return Promise.resolve(window.pdfjsLib);
+  }
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-pdfjs="3.11.174"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(window.pdfjsLib));
+      existing.addEventListener('error', () => reject(new Error('Failed to load PDF.js')));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    script.async = true;
+    script.dataset.pdfjs = '3.11.174';
+    script.onload = () => {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      } else {
+        reject(new Error('PDF.js failed to initialize.'));
+      }
+    };
+    script.onerror = () => reject(new Error('Failed to load PDF.js from CDN.'));
+    document.head.appendChild(script);
+  });
+}
+
+function isImageFile(file) {
+  return (
+    file.type?.startsWith('image/') ||
+    /\.(jpe?g|png|webp|gif)$/i.test(file.name) ||
+    (!file.name.includes('.') && !file.type)
+  );
+}
+
+function isPdfFile(file) {
+  return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+}
+
+export default function Dropzone({ files, setFiles, accept, multiple, enableCamera = false, maxSizeMB = 50 }) {
   const inputRef = useRef(null);
   const cameraInputRef = useRef(null);
   const longPressTimerRef = useRef(null);
+  const canvasRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [previewState, setPreviewState] = useState(null);
+  const [pdfDoc, setPdfDoc] = useState(null);
+  const [pageNum, setPageNum] = useState(1);
+  const [numPages, setNumPages] = useState(0);
+  const [previewError, setPreviewError] = useState('');
 
   useEffect(() => {
+    if (!previewState) return;
+    let cancelled = false;
+    const { file } = previewState;
+
+    if (isPdfFile(file)) {
+      (async () => {
+        try {
+          setPreviewError('');
+          const pdfjsLib = await loadPdfJs();
+          const data = await file.arrayBuffer();
+          const doc = await pdfjsLib.getDocument({ data }).promise;
+          if (cancelled) return;
+          setPdfDoc(doc);
+          setNumPages(doc.numPages);
+          setPageNum(1);
+        } catch (err) {
+          if (!cancelled) setPreviewError(err.message || 'Unable to preview PDF.');
+        }
+      })();
+    }
+
     return () => {
-      if (previewState?.url) {
-        URL.revokeObjectURL(previewState.url);
-      }
+      cancelled = true;
     };
   }, [previewState]);
 
+  useEffect(() => {
+    if (!pdfDoc || !canvasRef.current) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const page = await pdfDoc.getPage(pageNum);
+        if (cancelled) return;
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const context = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        await page.render({ canvasContext: context, viewport }).promise;
+      } catch (err) {
+        if (!cancelled) setPreviewError(err.message || 'Failed to render PDF page.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [pdfDoc, pageNum]);
+
   const openFilePreview = (file) => {
-    setPreviewState((prev) => {
-      if (prev?.url) URL.revokeObjectURL(prev.url);
-      return { file, url: URL.createObjectURL(file) };
-    });
+    setPdfDoc(null);
+    setPageNum(1);
+    setNumPages(0);
+    setPreviewError('');
+
+    if (isImageFile(file)) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setPreviewState({ file, dataUrl: typeof reader.result === 'string' ? reader.result : '' });
+      };
+      reader.onerror = () => {
+        setPreviewError('Failed to read image.');
+        setPreviewState({ file, dataUrl: '' });
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setPreviewState({ file, dataUrl: '' });
+    }
   };
 
   const closeFilePreview = () => {
-    setPreviewState((prev) => {
-      if (prev?.url) URL.revokeObjectURL(prev.url);
-      return null;
-    });
+    setPreviewState(null);
+    setPdfDoc(null);
+    setPageNum(1);
+    setNumPages(0);
+    setPreviewError('');
   };
 
   const startLongPress = (file) => {
@@ -133,7 +236,7 @@ export default function Dropzone({ files, setFiles, accept, multiple, enableCame
             Click to select {multiple ? 'files' : 'a file'} or drag & drop here
           </p>
           <p className="text-sm text-slate-500 mt-1.5">
-            Accepted formats: <span className="font-medium text-slate-700">{accept.split(',').filter(s => s.startsWith('.')).join(', ')}</span> (Max 50 MB)
+            Accepted formats: <span className="font-medium text-slate-700">{accept.split(',').filter(s => s.startsWith('.')).join(', ')}</span> (Max {maxSizeMB} MB)
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
@@ -292,21 +395,42 @@ export default function Dropzone({ files, setFiles, accept, multiple, enableCame
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-4 bg-slate-50 flex items-center justify-center">
-              {previewState.file.type.startsWith('image/') ||
-              /\.(png|jpe?g|webp|gif)$/i.test(previewState.file.name) ? (
+            <div className="p-4 bg-slate-50 flex flex-col items-center justify-center max-h-[80vh] overflow-auto">
+              {previewError ? (
+                <p className="py-8 text-sm text-rose-600">{previewError}</p>
+              ) : isImageFile(previewState.file) ? (
                 <img
-                  src={previewState.url}
+                  src={previewState.dataUrl}
                   alt={previewState.file.name}
                   className="max-h-[75vh] w-auto object-contain rounded-lg"
                 />
-              ) : previewState.file.type === 'application/pdf' ||
-                /\.pdf$/i.test(previewState.file.name) ? (
-                <iframe
-                  src={previewState.url}
-                  title={previewState.file.name}
-                  className="w-full h-[75vh] bg-white rounded-lg"
-                />
+              ) : isPdfFile(previewState.file) ? (
+                <div className="w-full flex flex-col items-center gap-3">
+                  <canvas ref={canvasRef} className="max-w-full h-auto mx-auto rounded shadow bg-white" />
+                  {numPages > 0 && (
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={pageNum <= 1}
+                        onClick={() => setPageNum((p) => Math.max(1, p - 1))}
+                        className="min-h-[40px] px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 disabled:opacity-40"
+                      >
+                        Prev
+                      </button>
+                      <span className="text-xs sm:text-sm font-medium text-slate-700">
+                        Page {pageNum} of {numPages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={pageNum >= numPages}
+                        onClick={() => setPageNum((p) => Math.min(numPages, p + 1))}
+                        className="min-h-[40px] px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <div className="py-8 text-center text-sm text-slate-600">
                   <p className="font-semibold text-slate-800">{previewState.file.name}</p>

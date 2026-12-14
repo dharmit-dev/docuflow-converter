@@ -230,6 +230,7 @@ export default function ToolWorkspace({ tool, onBack }) {
             accept={tool.accept}
             multiple={tool.multiple}
             enableCamera={Boolean(tool.isScanner)}
+            maxSizeMB={maxAllowedMb}
           />
 
           {/* Split PDF Page Range Input */}
