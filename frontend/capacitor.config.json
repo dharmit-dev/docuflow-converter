@@ -1,0 +1,9 @@
+{
+  "appId": "com.docuflow.converter",
+  "appName": "DocuFlow",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  }
+}
