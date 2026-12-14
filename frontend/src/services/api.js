@@ -39,16 +39,38 @@ async function parseBlobError(error) {
       return 'Server returned an unexpected error.';
     }
   }
-  if (error.code === 'ERR_NETWORK') {
-    return 'Cannot connect to backend server. Make sure FastAPI is running on http://localhost:8000.';
+  if (!error.response || error.code === 'ERR_NETWORK' || error.code === 'ECONNABORTED') {
+    const isLocalApi =
+      API_BASE_URL.includes('localhost') || API_BASE_URL.includes('127.0.0.1');
+    if (isLocalApi) {
+      return 'Cannot connect to local backend server. Make sure FastAPI is running on http://localhost:8000.';
+    }
+    return 'Cloud server is waking up or restarting (free-tier memory limit). Please wait 15 seconds and try again with a smaller file (under 15 MB).';
   }
   return error.message || 'Something went wrong.';
 }
 
+async function wakeUpServer(maxAttempts = 3) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await api.get('/health', { timeout: 60000 });
+      return;
+    } catch (err) {
+      if (attempt === maxAttempts) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
+}
+
 export async function processConversion({ endpoint, formData, fallbackFilename, onProgress }) {
   try {
+    await wakeUpServer();
+
     const response = await api.post(endpoint, formData, {
       responseType: 'blob',
+      timeout: 120000,
       headers: { 'Content-Type': 'multipart/form-data' },
       onUploadProgress: (progressEvent) => {
         if (onProgress && progressEvent.total) {

@@ -183,6 +183,11 @@ export default function ToolWorkspace({ tool, onBack }) {
   };
 
   const IconComponent = tool.icon;
+  const MEMORY_HEAVY_TOOLS = ['pdf-to-word', 'word-to-pdf', 'ocr-text', 'compress-pdf'];
+  const MAX_RECOMMENDED_BYTES = 15 * 1024 * 1024;
+  const hasLargeFileWarning =
+    MEMORY_HEAVY_TOOLS.includes(tool.id) &&
+    files.some((file) => file.size > MAX_RECOMMENDED_BYTES);
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
@@ -315,21 +320,36 @@ export default function ToolWorkspace({ tool, onBack }) {
             </div>
           )}
 
+          {/* Free-Tier Large File Warning */}
+          {hasLargeFileWarning && (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3 text-amber-900">
+              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <p className="text-xs sm:text-sm leading-relaxed">
+                <strong>Large file (&gt;15 MB):</strong> Free cloud server has 512 MB RAM and may restart on very large files.
+              </p>
+            </div>
+          )}
+
           {/* Action Button */}
           {files.length > 0 && (
-            <div className="sticky bottom-0 z-20 bg-slate-50/95 border-t border-slate-200 sm:border-t-0 sm:bg-transparent -mx-4 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:mx-0 sm:px-0 sm:py-0 sm:pt-2 sm:pb-0 flex flex-col items-center">
+            <div className="sticky bottom-0 z-20 bg-slate-50/95 border-t border-slate-200 sm:border-t-0 sm:bg-transparent -mx-4 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:mx-0 sm:px-0 sm:py-0 sm:pt-2 sm:pb-0 flex flex-col items-center gap-2">
+              {loading && isSlowRequest && (
+                <p className="text-xs text-slate-600 text-center">
+                  Waking up cloud processing server (~30–45s on first request)...
+                </p>
+              )}
               <button
                 type="button"
                 disabled={loading}
                 onClick={handleConvert}
-                className="w-full sm:w-auto min-w-[240px] min-h-[48px] inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-semibold px-8 py-3.5 rounded-xl shadow-md active:scale-[0.98] transition-transform duration-150"
+                className="w-full sm:w-auto min-w-[240px] min-h-[48px] inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-semibold whitespace-normal text-center leading-snug py-3 px-4 sm:px-8 rounded-xl shadow-md active:scale-[0.98] transition-transform duration-150"
               >
                 {loading ? (
                   <>
                     <Loader2 className="w-5 h-5 animate-spin shrink-0" />
-                    <span className="truncate">
+                    <span>
                       {isSlowRequest
-                        ? 'Waking up cloud processing server (~30–45s on first request)...'
+                        ? 'Waking Server (~40s)...'
                         : uploadProgress < 100
                         ? `Uploading (${uploadProgress}%)...`
                         : 'Processing Document...'}
