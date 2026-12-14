@@ -184,10 +184,10 @@ export default function ToolWorkspace({ tool, onBack }) {
 
   const IconComponent = tool.icon;
   const MEMORY_HEAVY_TOOLS = ['pdf-to-word', 'word-to-pdf', 'ocr-text', 'compress-pdf'];
-  const MAX_RECOMMENDED_BYTES = 15 * 1024 * 1024;
-  const hasLargeFileWarning =
-    MEMORY_HEAVY_TOOLS.includes(tool.id) &&
-    files.some((file) => file.size > MAX_RECOMMENDED_BYTES);
+  const isHeavyTool = MEMORY_HEAVY_TOOLS.includes(tool.id);
+  const maxAllowedBytes = isHeavyTool ? 25 * 1024 * 1024 : 50 * 1024 * 1024;
+  const maxAllowedMb = isHeavyTool ? 25 : 50;
+  const hasLargeFileWarning = files.some((file) => file.size > maxAllowedBytes);
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
@@ -320,12 +320,12 @@ export default function ToolWorkspace({ tool, onBack }) {
             </div>
           )}
 
-          {/* Free-Tier Large File Warning */}
+          {/* Tiered File Size Warning */}
           {hasLargeFileWarning && (
             <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3 text-amber-900">
               <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <p className="text-xs sm:text-sm leading-relaxed">
-                <strong>Large file (&gt;15 MB):</strong> Free cloud server has 512 MB RAM and may restart on very large files.
+                <strong>Large file (&gt;{maxAllowedMb} MB):</strong> This tool enforces a {maxAllowedMb} MB limit per file (and 50 pages max for PDFs) on the cloud server.
               </p>
             </div>
           )}

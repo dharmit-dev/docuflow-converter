@@ -4,9 +4,14 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+const APP_API_KEY =
+  import.meta.env.VITE_APP_API_KEY || 'df_live_9xK7mP2vQ8nL4wR6zT1cJ5yH3bN8fG0s';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  headers: {
+    'X-App-Key': APP_API_KEY,
+  },
 });
 
 export async function checkBackendHealth() {
@@ -30,14 +35,31 @@ function extractFilename(headers, fallbackName) {
 }
 
 async function parseBlobError(error) {
+  const status = error.response?.status;
+  if (status === 401) {
+    return 'Unauthorized request: invalid or missing application API key.';
+  }
+  if (status === 429) {
+    return 'Rate limit exceeded: too many requests. Please wait a minute and try again.';
+  }
+
   if (error.response && error.response.data instanceof Blob) {
     try {
       const text = await error.response.data.text();
       const json = JSON.parse(text);
+      if (status === 413) {
+        return json.detail || 'File is too large for this tool (25 MB limit for heavy tools, 50 MB for lightweight tools).';
+      }
       return json.detail || 'Conversion failed on the server.';
     } catch {
+      if (status === 413) {
+        return 'File exceeds the maximum allowed size limit (25 MB for heavy tools, 50 MB for lightweight tools).';
+      }
       return 'Server returned an unexpected error.';
     }
+  }
+  if (status === 413) {
+    return 'File exceeds the maximum allowed size limit (25 MB for heavy tools, 50 MB for lightweight tools).';
   }
   if (!error.response || error.code === 'ERR_NETWORK' || error.code === 'ECONNABORTED') {
     const isLocalApi =

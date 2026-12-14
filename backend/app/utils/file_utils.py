@@ -3,12 +3,16 @@ import time
 import uuid
 import shutil
 from pathlib import Path
+from pypdf import PdfReader
 from fastapi import UploadFile, HTTPException
 
 TEMP_DIR = Path(__file__).resolve().parent.parent.parent / "temp_files"
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
 
-MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024  # 50 MB per file
+ALLOWED_EXTENSIONS = {".pdf", ".doc", ".docx", ".png", ".jpg", ".jpeg", ".webp"}
+LIGHTWEIGHT_MAX_BYTES = 50 * 1024 * 1024  # 50 MB
+HEAVY_MAX_BYTES = 25 * 1024 * 1024  # 25 MB
+MAX_PDF_PAGES = 50
 
 
 def generate_unique_path(extension: str) -> Path:
@@ -16,27 +20,33 @@ def generate_unique_path(extension: str) -> Path:
     return TEMP_DIR / f"{uuid.uuid4().hex}{ext.lower()}"
 
 
-async def save_upload_file(upload_file: UploadFile, allowed_exts: set[str]) -> Path:
+async def save_upload_file(
+    upload_file: UploadFile,
+    allowed_exts: set[str],
+    max_size_bytes: int = LIGHTWEIGHT_MAX_BYTES,
+) -> Path:
     if not upload_file.filename:
         raise HTTPException(status_code=400, detail="Uploaded file has no filename.")
 
     ext = Path(upload_file.filename).suffix.lower()
-    if ext not in allowed_exts:
+    permitted = allowed_exts & ALLOWED_EXTENSIONS
+    if ext not in permitted:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported file type '{ext}'. Allowed: {', '.join(sorted(allowed_exts))}",
+            detail=f"Unsupported file type '{ext}'. Allowed: {', '.join(sorted(permitted))}",
         )
 
     dest_path = generate_unique_path(ext)
     size = 0
+    max_mb = max_size_bytes // (1024 * 1024)
     try:
         with open(dest_path, "wb") as buffer:
             while chunk := await upload_file.read(1024 * 1024):
                 size += len(chunk)
-                if size > MAX_FILE_SIZE_BYTES:
+                if size > max_size_bytes:
                     raise HTTPException(
                         status_code=413,
-                        detail=f"File '{upload_file.filename}' exceeds the 50 MB size limit.",
+                        detail=f"File '{upload_file.filename}' exceeds the {max_mb} MB size limit for this tool.",
                     )
                 buffer.write(chunk)
     except HTTPException:
@@ -49,6 +59,29 @@ async def save_upload_file(upload_file: UploadFile, allowed_exts: set[str]) -> P
         raise HTTPException(status_code=500, detail=f"Failed to save uploaded file: {exc}")
 
     return dest_path
+
+
+def validate_pdf_page_limit(pdf_path: Path, max_pages: int = MAX_PDF_PAGES) -> None:
+    try:
+        reader = PdfReader(str(pdf_path))
+        if not reader.is_encrypted and len(reader.pages) > max_pages:
+            raise HTTPException(
+                status_code=400,
+                detail=f"PDF has {len(reader.pages)} pages, exceeding the maximum limit of {max_pages} pages.",
+            )
+    except HTTPException:
+        raise
+    except Exception:
+        # Let downstream PDF processors raise specific format/corruption errors
+        pass
+
+
+def cleanup_file(path: Path) -> None:
+    try:
+        if path.exists():
+            path.unlink()
+    except Exception:
+        pass
 
 
 def cleanup_old_files(max_age_seconds: int = 900) -> None:

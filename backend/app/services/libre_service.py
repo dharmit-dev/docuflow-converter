@@ -1,6 +1,8 @@
 import os
 import shutil
 import subprocess
+import tempfile
+import uuid
 from pathlib import Path
 from fastapi import HTTPException
 
@@ -40,10 +42,13 @@ def convert_word_to_pdf(word_path: Path) -> Path:
             ),
         )
 
+    profile_dir = Path(tempfile.gettempdir()) / f"lo_profile_{uuid.uuid4().hex}"
+    profile_uri = profile_dir.resolve().as_uri()
     try:
         result = subprocess.run(
             [
                 soffice_bin,
+                f"-env:UserInstallation={profile_uri}",
                 "--headless",
                 "--convert-to",
                 "pdf",
@@ -77,3 +82,5 @@ def convert_word_to_pdf(word_path: Path) -> Path:
         raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Unexpected error during Word to PDF: {exc}")
+    finally:
+        shutil.rmtree(profile_dir, ignore_errors=True)

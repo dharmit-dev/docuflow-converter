@@ -11,7 +11,9 @@ import img2pdf
 import pytesseract
 import pypdfium2 as pdfium
 
-from app.utils.file_utils import generate_unique_path, parse_page_ranges
+from app.utils.file_utils import MAX_PDF_PAGES, generate_unique_path, parse_page_ranges
+
+Image.MAX_IMAGE_PIXELS = 25_000_000
 
 
 def merge_pdfs(pdf_paths: list[Path]) -> Path:
@@ -167,6 +169,12 @@ def unlock_pdf(pdf_path: Path, password: str) -> Path:
         result = reader.decrypt(password)
         if result == 0:
             raise HTTPException(status_code=400, detail="Incorrect password.")
+
+        if len(reader.pages) > MAX_PDF_PAGES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"PDF has {len(reader.pages)} pages, exceeding the maximum limit of {MAX_PDF_PAGES} pages.",
+            )
 
         writer = PdfWriter()
         for page in reader.pages:

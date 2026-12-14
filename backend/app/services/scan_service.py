@@ -7,6 +7,8 @@ from fastapi import HTTPException
 
 from app.utils.file_utils import generate_unique_path
 
+Image.MAX_IMAGE_PIXELS = 25_000_000
+
 
 def _order_points(pts: np.ndarray) -> np.ndarray:
     rect = np.zeros((4, 2), dtype="float32")
