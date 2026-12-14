@@ -130,6 +130,8 @@ def scan_documents_to_pdf(
         for img_path in image_paths:
             with Image.open(img_path) as pil_img:
                 pil_img = ImageOps.exif_transpose(pil_img).convert("RGB")
+                if max(pil_img.size) > 2200:
+                    pil_img.thumbnail((2200, 2200), Image.Resampling.LANCZOS)
                 img_bgr = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
 
             if auto_crop:

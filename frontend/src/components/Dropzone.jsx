@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { UploadCloud, File as FileIcon, X, ArrowUp, ArrowDown, Plus, Camera } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { UploadCloud, File as FileIcon, X, ArrowUp, ArrowDown, Plus, Camera, Eye } from 'lucide-react';
 
 function formatBytes(bytes) {
   if (bytes === 0) return '0 B';
@@ -12,7 +12,45 @@ function formatBytes(bytes) {
 export default function Dropzone({ files, setFiles, accept, multiple, enableCamera = false }) {
   const inputRef = useRef(null);
   const cameraInputRef = useRef(null);
+  const longPressTimerRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [previewState, setPreviewState] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewState?.url) {
+        URL.revokeObjectURL(previewState.url);
+      }
+    };
+  }, [previewState]);
+
+  const openFilePreview = (file) => {
+    setPreviewState((prev) => {
+      if (prev?.url) URL.revokeObjectURL(prev.url);
+      return { file, url: URL.createObjectURL(file) };
+    });
+  };
+
+  const closeFilePreview = () => {
+    setPreviewState((prev) => {
+      if (prev?.url) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+  };
+
+  const startLongPress = (file) => {
+    clearLongPress();
+    longPressTimerRef.current = setTimeout(() => {
+      openFilePreview(file);
+    }, 450);
+  };
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
 
   const handleIncomingFiles = (fileList) => {
     const incoming = Array.from(fileList);
@@ -158,7 +196,14 @@ export default function Dropzone({ files, setFiles, accept, multiple, enableCame
             {files.map((file, idx) => (
               <li
                 key={`${file.name}-${idx}`}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80"
+                onTouchStart={() => startLongPress(file)}
+                onTouchEnd={clearLongPress}
+                onTouchMove={clearLongPress}
+                onMouseDown={() => startLongPress(file)}
+                onMouseUp={clearLongPress}
+                onMouseLeave={clearLongPress}
+                onContextMenu={(e) => e.preventDefault()}
+                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80 select-none"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 text-indigo-600">
@@ -171,6 +216,15 @@ export default function Dropzone({ files, setFiles, accept, multiple, enableCame
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openFilePreview(file)}
+                    title="Preview file"
+                    aria-label="Preview file"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-indigo-600 hover:bg-indigo-50 active:scale-[0.95] transition-transform duration-150"
+                  >
+                    <Eye className="w-4 h-4" />
+                  </button>
                   {multiple && files.length > 1 && (
                     <>
                       <button
@@ -208,6 +262,62 @@ export default function Dropzone({ files, setFiles, accept, multiple, enableCame
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {previewState && (
+        <div
+          onClick={closeFilePreview}
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden"
+          >
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-900 truncate">
+                  {previewState.file.name}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {formatBytes(previewState.file.size)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeFilePreview}
+                aria-label="Close preview"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-4 bg-slate-50 flex items-center justify-center">
+              {previewState.file.type.startsWith('image/') ||
+              /\.(png|jpe?g|webp|gif)$/i.test(previewState.file.name) ? (
+                <img
+                  src={previewState.url}
+                  alt={previewState.file.name}
+                  className="max-h-[75vh] w-auto object-contain rounded-lg"
+                />
+              ) : previewState.file.type === 'application/pdf' ||
+                /\.pdf$/i.test(previewState.file.name) ? (
+                <iframe
+                  src={previewState.url}
+                  title={previewState.file.name}
+                  className="w-full h-[75vh] bg-white rounded-lg"
+                />
+              ) : (
+                <div className="py-8 text-center text-sm text-slate-600">
+                  <p className="font-semibold text-slate-800">{previewState.file.name}</p>
+                  <p className="mt-1">
+                    Type: {previewState.file.type || 'Unknown'} &bull; Size:{' '}
+                    {formatBytes(previewState.file.size)}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>
