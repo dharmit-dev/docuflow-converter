@@ -11,4 +11,4 @@ PyMuPDF==1.24.11
 cryptography>=43.0.0
 opencv-python-headless==4.10.0.84
 numpy==1.26.4
-echo cryptography>=43.0.0 >> requirements.txt
+cryptography>=43.0.0
